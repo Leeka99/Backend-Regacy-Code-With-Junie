@@ -29,4 +29,29 @@ interface OrderItemRepository : JpaRepository<OrderItemEntity, Long> {
         fromDate: LocalDateTime,
         status: EntityStatus,
     ): List<OrderItemEntity>
+
+    @Query(
+        """
+        SELECT item.productId AS productId, COUNT(item) AS count
+        FROM OrderItemEntity item
+            JOIN OrderEntity orderEntity ON item.orderId = orderEntity.id
+        WHERE item.productId IN :productIds
+            AND orderEntity.state = :state
+            AND orderEntity.status = :status
+            AND orderEntity.createdAt >= :fromDate
+            AND item.status = :status
+        GROUP BY item.productId
+        """,
+    )
+    fun countRecentOrdersByProductIds(
+        productIds: Collection<Long>,
+        state: OrderState,
+        fromDate: LocalDateTime,
+        status: EntityStatus,
+    ): List<ProductOrderCountProjection>
+}
+
+interface ProductOrderCountProjection {
+    val productId: Long
+    val count: Long
 }

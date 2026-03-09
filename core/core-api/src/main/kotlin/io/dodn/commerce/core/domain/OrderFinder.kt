@@ -7,6 +7,7 @@ import io.dodn.commerce.core.support.error.ErrorType
 import io.dodn.commerce.storage.db.core.OrderItemRepository
 import io.dodn.commerce.storage.db.core.OrderRepository
 import org.springframework.stereotype.Component
+import java.time.LocalDateTime
 
 @Component
 class OrderFinder(
@@ -62,5 +63,22 @@ class OrderFinder(
                 )
             },
         )
+    }
+
+    fun countRecentPaidOrdersByProductIds(
+        productIds: List<Long>,
+        days: Long,
+    ): Map<Long, Long> {
+        if (productIds.isEmpty()) return emptyMap()
+
+        val fromDate = LocalDateTime.now().minusDays(days)
+        val results = orderItemRepository.countRecentOrdersByProductIds(
+            productIds = productIds,
+            state = OrderState.PAID,
+            fromDate = fromDate,
+            status = EntityStatus.ACTIVE,
+        )
+
+        return results.associate { it.productId to it.count }
     }
 }
